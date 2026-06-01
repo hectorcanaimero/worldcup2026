@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIFA World Cup 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #050d1a;
+    --gold: #c9a84c;
+    --green: #1a5e2a;
+    --text: #ffffff;
+    --muted: #8a9bb5;
+    --glass: rgba(255,255,255,0.05);
+    --glass-border: rgba(255,255,255,0.12);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ── Canvas ── */
+  #pixi-canvas {
+    display: block;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  /* ── UI overlay ── */
+  #ui-overlay {
+    position: relative;
+    z-index: 10;
+    pointer-events: none;
+  }
+  #ui-overlay > * { pointer-events: auto; }
+
+  /* ═══════════════════════════
+     SECTION 1 — HERO
+  ═══════════════════════════ */
+  #hero-section {
+    height: 100vh;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 60px;
+    position: relative;
+  }
+
+  #hero-text {
+    text-align: center;
+    opacity: 0;
+  }
+
+  #hero-text h1 {
+    font-size: clamp(2.5rem, 7vw, 6rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 30%, var(--gold) 70%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    line-height: 1.05;
+  }
+
+  #hero-subtitle span {
+    display: inline-block;
+    font-size: clamp(1rem, 2.5vw, 1.5rem);
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    opacity: 0;
+    margin: 0 0.4em;
+  }
+
+  #scroll-hint {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50%      { transform: translateX(-50%) translateY(-8px); }
+  }
+
+  /* ═══════════════════════════
+     SECTION 2 — COUNTDOWN
+  ═══════════════════════════ */
+  #countdown-section {
+    min-height: 50vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    gap: 32px;
+  }
+
+  #countdown-section h2 {
+    font-size: clamp(1.2rem, 3vw, 2rem);
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  #countdown-card {
+    background: rgba(5, 13, 26, 0.7);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-radius: 24px;
+    padding: 40px 56px;
+    display: flex;
+    gap: 32px;
+    align-items: center;
+    box-shadow: 0 8px 64px rgba(0,0,0,0.6), 0 0 0 1px rgba(201,168,76,0.15);
+  }
+
+  .cd-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cd-flip {
+    width: 90px;
+    height: 100px;
+    position: relative;
+    perspective: 300px;
+  }
+
+  .cd-digit {
+    width: 90px;
+    height: 100px;
+    background: linear-gradient(180deg, #0d1f3c 0%, #071429 100%);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    font-weight: 900;
+    color: var(--text);
+    position: absolute;
+    top: 0; left: 0;
+    backface-visibility: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07);
+  }
+  .cd-digit::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%;
+    width: 100%; height: 1px;
+    background: rgba(0,0,0,0.5);
+  }
+
+  .cd-digit.flip-out {
+    animation: flipOut 0.25s ease-in forwards;
+  }
+  .cd-digit.flip-in {
+    animation: flipIn 0.25s ease-out forwards;
+  }
+
+  @keyframes flipOut {
+    from { transform: rotateX(0deg); opacity: 1; }
+    to   { transform: rotateX(-90deg); opacity: 0; }
+  }
+  @keyframes flipIn {
+    from { transform: rotateX(90deg); opacity: 0; }
+    to   { transform: rotateX(0deg); opacity: 1; }
+  }
+
+  .cd-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .cd-sep {
+    font-size: 3rem;
+    font-weight: 900;
+    color: var(--gold);
+    margin-top: -20px;
+    opacity: 0.6;
+    animation: sepBlink 1s step-end infinite;
+  }
+  @keyframes sepBlink {
+    0%,100% { opacity: 0.6; }
+    50%      { opacity: 0.15; }
+  }
+
+  @media (max-width: 600px) {
+    #countdown-card { gap: 16px; padding: 28px 20px; }
+    .cd-flip, .cd-digit { width: 64px; height: 72px; }
+    .cd-digit { font-size: 2rem; border-radius: 8px; }
+    .cd-sep { font-size: 2rem; }
+  }
+
+  /* ═══════════════════════════
+     SECTION 3 — MARQUEE
+  ═══════════════════════════ */
+  #marquee-section {
+    padding: 48px 0;
+    overflow: hidden;
+    border-top: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--glass-border);
+    background: rgba(5,13,26,0.5);
+  }
+
+  #marquee-section h3 {
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 24px;
+  }
+
+  #marquee-track {
+    display: flex;
+    gap: 16px;
+    will-change: transform;
+    width: max-content;
+  }
+
+  .city-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px;
+    padding: 8px 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    cursor: default;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .city-chip:hover {
+    background: rgba(201,168,76,0.15);
+    border-color: rgba(201,168,76,0.4);
+  }
+
+  /* ═══════════════════════════
+     SECTION 4 — GROUPS GRID
+  ═══════════════════════════ */
+  #groups-section {
+    padding: 80px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+  .section-header h2 {
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .section-header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  #groups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+  }
+
+  .group-card {
+    background: rgba(5,13,26,0.6);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius: 20px;
+    padding: 24px;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: box-shadow 0.3s;
+  }
+
+  .group-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+  }
+
+  .team-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: default;
+    transition: background 0.15s;
+    margin-bottom: 6px;
+  }
+  .team-row:last-child { margin-bottom: 0; }
+  .team-row:hover { background: rgba(255,255,255,0.06); }
+
+  .team-flag { font-size: 1.5rem; width: 28px; text-align: center; }
+  .team-name { flex: 1; font-size: 0.9rem; font-weight: 600; }
+  .team-rank {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--bg);
+    background: var(--gold);
+    border-radius: 6px;
+    padding: 2px 7px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ═══════════════════════════
+     SECTION 5 — STADIUM
+  ═══════════════════════════ */
+  #stadium-section {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 40px 20px;
+  }
+
+  #stadium-section h2 {
+    font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    font-weight: 900;
+    text-align: center;
+    color: var(--gold);
+    letter-spacing: -0.01em;
+  }
+
+  #pitch-canvas {
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 0 80px rgba(26,94,42,0.4);
+    max-width: 100%;
+  }
+
+  /* ═══════════════════════════
+     FOOTER
+  ═══════════════════════════ */
+  #footer {
+    text-align: center;
+    padding: 60px 20px;
+    border-top: 1px solid var(--glass-border);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  #footer strong { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- ① Full-screen PixiJS canvas -->
+<canvas id="pixi-canvas"></canvas>
+
+<!-- ② HTML UI overlay -->
+<div id="ui-overlay">
+
+  <!-- HERO -->
+  <section id="hero-section">
+    <div id="hero-text">
+      <h1>FIFA World Cup<br>2026</h1>
+      <div id="hero-subtitle" style="margin-top:16px">
+        <span>🇺🇸 USA</span>
+        <span style="color:var(--gold)">·</span>
+        <span>🇨🇦 Canada</span>
+        <span style="color:var(--gold)">·</span>
+        <span>🇲🇽 Mexico</span>
+      </div>
+    </div>
+    <div id="scroll-hint">↓ scroll to explore ↓</div>
+  </section>
+
+  <!-- COUNTDOWN -->
+  <section id="countdown-section">
+    <h2>⚽ Kickoff Countdown</h2>
+    <div id="countdown-card">
+      <div class="cd-unit">
+        <div class="cd-flip"><div class="cd-digit" id="cd-days">00</div></div>
+        <div class="cd-label">Days</div>
+      </div>
+      <div class="cd-sep">:</div>
+      <div class="cd-unit">
+        <div class="cd-flip"><div class="cd-digit" id="cd-hours">00</div></div>
+        <div class="cd-label">Hours</div>
+      </div>
+      <div class="cd-sep">:</div>
+      <div class="cd-unit">
+        <div class="cd-flip"><div class="cd-digit" id="cd-mins">00</div></div>
+        <div class="cd-label">Mins</div>
+      </div>
+      <div class="cd-sep">:</div>
+      <div class="cd-unit">
+        <div class="cd-flip"><div class="cd-digit" id="cd-secs">00</div></div>
+        <div class="cd-label">Secs</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <section id="marquee-section">
+    <h3>🌎 Host Cities</h3>
+    <div id="marquee-track"></div>
+  </section>
+
+  <!-- GROUPS -->
+  <section id="groups-section">
+    <div class="section-header">
+      <h2>🏆 Group Stage</h2>
+      <p>32 nations · 8 groups · 48 matches</p>
+    </div>
+    <div id="groups-grid"></div>
+  </section>
+
+  <!-- STADIUM FLYTHROUGH -->
+  <section id="stadium-section">
+    <h2>🏟️ Pitch View</h2>
+    <canvas id="pitch-canvas" width="700" height="460"></canvas>
+  </section>
+
+  <!-- FOOTER -->
+  <footer id="footer">
+    <p><strong>FIFA World Cup 2026™</strong> — USA · Canada · Mexico</p>
+    <p style="margin-top:8px">June 11 – July 19, 2026 &nbsp;|&nbsp; 48 Teams &nbsp;|&nbsp; 16 Cities &nbsp;|&nbsp; 104 Matches</p>
+    <p style="margin-top:16px; font-size:0.75rem; opacity:0.5">Built with PixiJS v8 + GSAP 3 · WebGPU/WebGL · No frameworks</p>
+  </footer>
+
+</div><!-- end #ui-overlay -->
+
+<!-- CDN Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/MotionPathPlugin.min.js"></script>
+
+<script>
+(async () => {
+  'use strict';
+  gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
+
+  /* ════════════════════════════════════════
+     DATA
+  ════════════════════════════════════════ */
+  const CITIES = [
+    {flag:'🇺🇸', name:'New York'},
+    {flag:'🇺🇸', name:'Los Angeles'},
+    {flag:'🇺🇸', name:'Dallas'},
+    {flag:'🇺🇸', name:'San Francisco'},
+    {flag:'🇺🇸', name:'Seattle'},
+    {flag:'🇺🇸', name:'Boston'},
+    {flag:'🇺🇸', name:'Miami'},
+    {flag:'🇺🇸', name:'Philadelphia'},
+    {flag:'🇺🇸', name:'Kansas City'},
+    {flag:'🇺🇸', name:'Atlanta'},
+    {flag:'🇺🇸', name:'Houston'},
+    {flag:'🇲🇽', name:'Guadalajara'},
+    {flag:'🇲🇽', name:'Mexico City'},
+    {flag:'🇲🇽', name:'Monterrey'},
+    {flag:'🇨🇦', name:'Toronto'},
+    {flag:'🇨🇦', name:'Vancouver'},
+  ];
+
+  const GROUPS = [
+    { group:'A', teams:[
+      {flag:'🇺🇸', name:'United States',  rank:14},
+      {flag:'🏴󠁧󠁢󠁷󠁬󠁳󠁿', name:'Wales',          rank:22},
+      {flag:'🇮🇷', name:'Iran',            rank:22},
+      {flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', name:'England',        rank:4},
+    ]},
+    { group:'B', teams:[
+      {flag:'🇦🇷', name:'Argentina',       rank:1},
+      {flag:'🇸🇦', name:'Saudi Arabia',    rank:56},
+      {flag:'🇲🇽', name:'Mexico',          rank:13},
+      {flag:'🇵🇱', name:'Poland',          rank:26},
+    ]},
+    { group:'C', teams:[
+      {flag:'🇫🇷', name:'France',          rank:2},
+      {flag:'🇦🇺', name:'Australia',       rank:27},
+      {flag:'🇩🇰', name:'Denmark',         rank:18},
+      {flag:'🇹🇳', name:'Tunisia',         rank:30},
+    ]},
+    { group:'D', teams:[
+      {flag:'🇩🇪', name:'Germany',         rank:15},
+      {flag:'🇯🇵', name:'Japan',           rank:20},
+      {flag:'🇨🇷', name:'Costa Rica',      rank:31},
+      {flag:'🇪🇸', name:'Spain',           rank:7},
+    ]},
+    { group:'E', teams:[
+      {flag:'🇧🇪', name:'Belgium',         rank:2},
+      {flag:'🇨🇦', name:'Canada',          rank:41},
+      {flag:'🇲🇦', name:'Morocco',         rank:22},
+      {flag:'🇭🇷', name:'Croatia',         rank:12},
+    ]},
+    { group:'F', teams:[
+      {flag:'🇧🇷', name:'Brazil',          rank:6},
+      {flag:'🇷🇸', name:'Serbia',          rank:21},
+      {flag:'🇨🇭', name:'Switzerland',     rank:15},
+      {flag:'🇨🇲', name:'Cameroon',        rank:42},
+    ]},
+    { group:'G', teams:[
+      {flag:'🇵🇹', name:'Portugal',        rank:8},
+      {flag:'🇬🇭', name:'Ghana',           rank:61},
+      {flag:'🇺🇾', name:'Uruguay',         rank:14},
+      {flag:'🇰🇷', name:'South Korea',     rank:28},
+    ]},
+    { group:'H', teams:[
+      {flag:'🇳🇱', name:'Netherlands',     rank:8},
+      {flag:'🇸🇳', name:'Senegal',         rank:18},
+      {flag:'🇪🇨', name:'Ecuador',         rank:44},
+      {flag:'🇶🇦', name:'Qatar',           rank:50},
+    ]},
+  ];
+
+  /* ════════════════════════════════════════
+     PIXI APPLICATION INIT
+  ════════════════════════════════════════ */
+  const app = new PIXI.Application();
+  await app.init({
+    canvas: document.getElementById('pixi-canvas'),
+    width: window.innerWidth,
+    height: window.innerHeight,
+    preference: 'webgpu',
+    backgroundColor: 0x050d1a,
+    resizeTo: window,
+    antialias: true,
+  });
+
+  // Log renderer type
+  const rendererType = app.renderer.type === 1 ? 'WebGL' : 'WebGPU';
+  console.log(`Renderer: ${rendererType}`);
+
+  const stage = app.stage;
+  const W = () => app.screen.width;
+  const H = () => app.screen.height;
+
+  /* ════════════════════════════════════════
+     BACKGROUND STARS
+  ════════════════════════════════════════ */
+  const starGfx = new PIXI.Graphics();
+  stage.addChild(starGfx);
+
+  function drawStars() {
+    starGfx.clear();
+    const rng = (n) => Math.floor(Math.random() * n);
+    for (let i = 0; i < 200; i++) {
+      const alpha = 0.2 + Math.random() * 0.6;
+      const sz = Math.random() * 1.5 + 0.3;
+      starGfx.circle(rng(W()), rng(H()), sz);
+      starGfx.fill({ color: 0xffffff, alpha });
+    }
+  }
+  drawStars();
+
+  // Twinkle stars gently
+  const starTl = gsap.timeline({ repeat: -1, yoyo: true });
+  starTl.to(starGfx, { pixi: { alpha: 0.7 }, duration: 3, ease: 'sine.inOut' })
+        .to(starGfx, { pixi: { alpha: 1.0 }, duration: 3, ease: 'sine.inOut' });
+
+  /* ════════════════════════════════════════
+     HERO STADIUM
+  ════════════════════════════════════════ */
+  const heroContainer = new PIXI.Container();
+  stage.addChild(heroContainer);
+
+  function buildStadium() {
+    heroContainer.removeChildren();
+    const cx = W() / 2, cy = H() * 0.42;
+    const g = new PIXI.Graphics();
+
+    // Outer stadium shell
+    g.ellipse(cx, cy, W() * 0.46, H() * 0.28);
+    g.fill({ color: 0x0b1e0e });
+    g.stroke({ width: 3, color: 0x2e6b38, alpha: 0.9 });
+
+    // Inner pitch ellipse
+    g.ellipse(cx, cy, W() * 0.37, H() * 0.21);
+    g.fill({ color: 0x1a5e2a });
+
+    // Pitch lines
+    g.setStrokeStyle({ width: 1.5, color: 0xffffff, alpha: 0.55 });
+    // Center line (horizontal)
+    g.moveTo(cx - W() * 0.37, cy);
+    g.lineTo(cx + W() * 0.37, cy);
+    g.stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
+
+    // Center circle
+    g.circle(cx, cy, H() * 0.07);
+    g.stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
+
+    // Center dot
+    g.circle(cx, cy, 3);
+    g.fill({ color: 0xffffff, alpha: 0.7 });
+
+    // Goals (left/right)
+    const gw = H() * 0.04, gd = W() * 0.035;
+    // Left goal
+    g.rect(cx - W() * 0.37 - gd, cy - gw, gd, gw * 2);
+    g.fill({ color: 0x0d2e14, alpha: 0.8 });
+    g.stroke({ width: 1.5, color: 0xffffff, alpha: 0.5 });
+    // Right goal
+    g.rect(cx + W() * 0.37, cy - gw, gd, gw * 2);
+    g.fill({ color: 0x0d2e14, alpha: 0.8 });
+    g.stroke({ width: 1.5, color: 0xffffff, alpha: 0.5 });
+
+    // Penalty arcs
+    for (const side of [-1, 1]) {
+      const px = cx + side * W() * 0.26;
+      g.rect(px - (side === 1 ? W()*0.08 : 0), cy - H()*0.09, W()*0.08, H()*0.18);
+      g.stroke({ width: 1.5, color: 0xffffff, alpha: 0.35 });
+    }
+
+    heroContainer.addChild(g);
+
+    // Stadium lights (4 corners)
+    const lights = new PIXI.Graphics();
+    const corners = [
+      [cx - W()*0.44, cy - H()*0.25],
+      [cx + W()*0.44, cy - H()*0.25],
+      [cx - W()*0.44, cy + H()*0.25],
+      [cx + W()*0.44, cy + H()*0.25],
+    ];
+    for (const [lx, ly] of corners) {
+      lights.circle(lx, ly, 5);
+      lights.fill({ color: 0xfffbe6, alpha: 0.9 });
+      // Glow halo
+      lights.circle(lx, ly, 14);
+      lights.fill({ color: 0xfffbe6, alpha: 0.15 });
+    }
+    heroContainer.addChild(lights);
+
+    // Trophy silhouette (center, above pitch)
+    buildTrophy(cx, cy - H() * 0.28);
+  }
+
+  function buildTrophy(cx, cy) {
+    const t = new PIXI.Graphics();
+    const s = Math.min(W(), H()) * 0.07;
+
+    // Base
+    t.rect(cx - s * 0.8, cy + s * 1.8, s * 1.6, s * 0.25);
+    t.fill({ color: 0xc9a84c });
+    t.rect(cx - s * 0.55, cy + s * 1.55, s * 1.1, s * 0.3);
+    t.fill({ color: 0xc9a84c });
+
+    // Stem
+    t.rect(cx - s * 0.15, cy + s * 0.8, s * 0.3, s * 0.8);
+    t.fill({ color: 0xc9a84c });
+
+    // Cup body
+    t.moveTo(cx - s * 0.7, cy - s * 0.6);
+    t.lineTo(cx - s * 0.85, cy + s * 0.85);
+    t.lineTo(cx + s * 0.85, cy + s * 0.85);
+    t.lineTo(cx + s * 0.7, cy - s * 0.6);
+    t.lineTo(cx, cy - s * 1.1);
+    t.closePath();
+    t.fill({ color: 0xc9a84c });
+
+    // Cup handles
+    t.moveTo(cx - s * 0.85, cy + s * 0.1);
+    t.bezierCurveTo(cx - s * 1.5, cy - s * 0.3, cx - s * 1.5, cy + s * 0.6, cx - s * 0.85, cy + s * 0.7);
+    t.stroke({ width: s * 0.18, color: 0xc9a84c, cap: 'round' });
+    t.moveTo(cx + s * 0.85, cy + s * 0.1);
+    t.bezierCurveTo(cx + s * 1.5, cy - s * 0.3, cx + s * 1.5, cy + s * 0.6, cx + s * 0.85, cy + s * 0.7);
+    t.stroke({ width: s * 0.18, color: 0xc9a84c, cap: 'round' });
+
+    // Gold shine
+    t.rect(cx - s * 0.12, cy - s * 0.9, s * 0.08, s * 1.2);
+    t.fill({ color: 0xffe9a0, alpha: 0.5 });
+
+    heroContainer.addChild(t);
+
+    // Glow pulse animation
+    gsap.to(t, {
+      pixi: { alpha: 0.6 },
+      duration: 1.8,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+
+    // Trophy label
+    const label = new PIXI.Text({
+      text: '🏆',
+      style: { fontSize: Math.min(W(), H()) * 0.06, fill: 0xc9a84c }
+    });
+    label.anchor.set(0.5);
+    label.position.set(cx, cy);
+    heroContainer.addChild(label);
+    gsap.to(label, {
+      pixi: { y: cy - 6 },
+      duration: 2.2,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+  }
+
+  buildStadium();
+
+  /* ════════════════════════════════════════
+     CONFETTI PARTICLE SYSTEM
+  ════════════════════════════════════════ */
+  const CONFETTI_COUNT = 180;
+  const COLORS = [
+    0xB22234, 0x3C3B6E, 0xFFFFFF, // USA: red, blue, white
+    0xFF0000, 0xFFFFFF,             // Canada: red, white
+    0x006847, 0xFFFFFF, 0xCE1126,  // Mexico: green, white, red
+  ];
+
+  const confettiContainer = new PIXI.Container();
+  stage.addChild(confettiContainer);
+
+  const particles = [];
+
+  function createConfettiTexture(color) {
+    const g = new PIXI.Graphics();
+    g.rect(0, 0, 7, 14);
+    g.fill({ color });
+    return app.renderer.generateTexture(g);
+  }
+
+  const texCache = {};
+  for (const c of COLORS) {
+    texCache[c] = createConfettiTexture(c);
+  }
+
+  for (let i = 0; i < CONFETTI_COUNT; i++) {
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const sp = new PIXI.Sprite(texCache[color]);
+    sp.anchor.set(0.5);
+    sp.alpha = 0;
+    sp.x = Math.random() * W();
+    sp.y = -20;
+    sp.rotation = Math.random() * Math.PI * 2;
+    sp._vx = (Math.random() - 0.5) * 2;
+    sp._vy = Math.random() * 2 + 1;
+    sp._vr = (Math.random() - 0.5) * 0.12;
+    sp._delay = Math.random() * 4;
+    sp._life = 0;
+    sp._maxLife = 200 + Math.random() * 180;
+    particles.push(sp);
+    confettiContainer.addChild(sp);
+  }
+
+  // Particle update loop
+  app.ticker.add(() => {
+    for (const p of particles) {
+      p._life++;
+      if (p._life < p._delay * 10) continue;
+      if (p.alpha < 0.9) p.alpha = Math.min(p.alpha + 0.04, 0.9);
+      p.x += p._vx;
+      p.y += p._vy;
+      p._vy += 0.03; // gravity
+      p.rotation += p._vr;
+      if (p.y > H() + 20) {
+        // reset
+        p.x = Math.random() * W();
+        p.y = -20;
+        p._vy = Math.random() * 2 + 1;
+        p._vx = (Math.random() - 0.5) * 2;
+        p.alpha = 0;
+        p._life = 0;
+        p._delay = Math.random() * 2;
+      }
+    }
+  });
+
+  /* ════════════════════════════════════════
+     SOCCER BALL — GSAP MotionPath Arc
+  ════════════════════════════════════════ */
+  const ballGfx = new PIXI.Graphics();
+  // Draw soccer ball
+  ballGfx.circle(0, 0, 14);
+  ballGfx.fill({ color: 0xffffff });
+  // Panels
+  ballGfx.circle(0, 0, 5);
+  ballGfx.fill({ color: 0x111111 });
+  ballGfx.moveTo(-5, -10); ballGfx.lineTo(-9, -2); ballGfx.lineTo(-3, 5); ballGfx.lineTo(3, 5); ballGfx.lineTo(9, -2); ballGfx.lineTo(5, -10); ballGfx.closePath();
+  ballGfx.fill({ color: 0x111111 });
+  stage.addChild(ballGfx);
+
+  function animateBall() {
+    const startX = W() * 0.12;
+    const endX = W() * 0.88;
+    const midY = H() * 0.22;
+    const groundY = H() * 0.55;
+
+    ballGfx.x = startX;
+    ballGfx.y = groundY;
+
+    gsap.timeline({ repeat: -1, delay: 1 })
+      .to(ballGfx, {
+        motionPath: {
+          path: [
+            { x: startX, y: groundY },
+            { x: W() / 2, y: midY },
+            { x: endX, y: groundY }
+          ],
+          type: 'cubic',
+          curviness: 1.2,
+        },
+        duration: 2.8,
+        ease: 'none',
+        onUpdate() {
+          ballGfx.rotation += 0.12;
+        }
+      })
+      .to(ballGfx, { pixi: { alpha: 0 }, duration: 0.3, ease: 'power2.in' })
+      .set(ballGfx, { x: startX, y: groundY, rotation: 0 })
+      .to(ballGfx, { pixi: { alpha: 1 }, duration: 0.3 })
+      .to({}, { duration: 1.2 }); // pause
+  }
+  animateBall();
+
+  /* ════════════════════════════════════════
+     HERO TEXT (GSAP entrance)
+  ════════════════════════════════════════ */
+  const heroTl = gsap.timeline({ delay: 0.5 });
+  heroTl
+    .to('#hero-text', { opacity: 1, y: 0, duration: 1, ease: 'power3.out' }, 0)
+    .from('#hero-text h1', { y: 40, opacity: 0, duration: 1, ease: 'power3.out' }, 0.2)
+    .to('#hero-subtitle span', {
+      opacity: 1, y: 0,
+      stagger: 0.15,
+      duration: 0.7,
+      ease: 'power2.out'
+    }, 0.6);
+
+  /* ════════════════════════════════════════
+     COUNTDOWN TIMER
+  ════════════════════════════════════════ */
+  const TARGET_DATE = new Date('2026-06-11T18:00:00Z');
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function flipDigit(el, newVal) {
+    const current = el.textContent;
+    if (current === newVal) return;
+    el.classList.add('flip-out');
+    setTimeout(() => {
+      el.textContent = newVal;
+      el.classList.remove('flip-out');
+      el.classList.add('flip-in');
+      setTimeout(() => el.classList.remove('flip-in'), 260);
+    }, 240);
+  }
+
+  function updateCountdown() {
+    const now = Date.now();
+    const diff = Math.max(0, TARGET_DATE - now);
+    const days  = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins  = Math.floor((diff % 3600000) / 60000);
+    const secs  = Math.floor((diff % 60000) / 1000);
+
+    flipDigit(document.getElementById('cd-days'),  pad2(days));
+    flipDigit(document.getElementById('cd-hours'), pad2(hours));
+    flipDigit(document.getElementById('cd-mins'),  pad2(mins));
+    flipDigit(document.getElementById('cd-secs'),  pad2(secs));
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  /* ════════════════════════════════════════
+     MARQUEE — GSAP infinite scroll
+  ════════════════════════════════════════ */
+  const track = document.getElementById('marquee-track');
+  // Duplicate chips for seamless loop
+  const allCities = [...CITIES, ...CITIES, ...CITIES];
+  for (const c of allCities) {
+    const chip = document.createElement('div');
+    chip.className = 'city-chip';
+    chip.innerHTML = `${c.flag} ${c.name}`;
+    track.appendChild(chip);
+  }
+
+  // GSAP ticker loop
+  let marqueeX = 0;
+  const chipWidth = 160; // approx
+  const totalWidth = CITIES.length * chipWidth;
+
+  gsap.ticker.add(() => {
+    marqueeX -= 1.2;
+    if (marqueeX <= -totalWidth) marqueeX = 0;
+    track.style.transform = `translateX(${marqueeX}px)`;
+  });
+
+  /* ════════════════════════════════════════
+     GROUPS GRID — render + GSAP hover + ScrollTrigger
+  ════════════════════════════════════════ */
+  const grid = document.getElementById('groups-grid');
+  for (const grp of GROUPS) {
+    const card = document.createElement('div');
+    card.className = 'group-card';
+    card.innerHTML = `
+      <div class="group-label">Group ${grp.group}</div>
+      ${grp.teams.map(t => `
+        <div class="team-row">
+          <span class="team-flag">${t.flag}</span>
+          <span class="team-name">${t.name}</span>
+          <span class="team-rank">#${t.rank}</span>
+        </div>
+      `).join('')}
+    `;
+    grid.appendChild(card);
+
+    // Hover GSAP animation
+    card.addEventListener('mouseenter', () => {
+      gsap.to(card, {
+        scale: 1.03,
+        boxShadow: '0 0 32px rgba(201,168,76,0.35), 0 8px 32px rgba(0,0,0,0.5)',
+        borderColor: 'rgba(201,168,76,0.5)',
+        duration: 0.3,
+        ease: 'power2.out',
+      });
+    });
+    card.addEventListener('mouseleave', () => {
+      gsap.to(card, {
+        scale: 1,
+        boxShadow: 'none',
+        borderColor: 'rgba(255,255,255,0.12)',
+        duration: 0.4,
+        ease: 'power3.out',
+      });
+    });
+  }
+
+  // ScrollTrigger reveal for group cards
+  gsap.utils.toArray('.group-card').forEach((card, i) => {
+    gsap.to(card, {
+      opacity: 1,
+      y: 0,
+      duration: 0.8,
+      ease: 'power3.out',
+      scrollTrigger: {
+        trigger: card,
+        start: 'top 88%',
+        toggleActions: 'play none none none',
+      },
+      delay: (i % 4) * 0.08,
+    });
+  });
+
+  /* ════════════════════════════════════════
+     STADIUM FLYTHROUGH — 2D Pitch Canvas
+  ════════════════════════════════════════ */
+  const pitchEl = document.getElementById('pitch-canvas');
+  const ctx2d = pitchEl.getContext('2d');
+  const PW = pitchEl.width, PH = pitchEl.height;
+
+  function drawPitch(scale = 1) {
+    ctx2d.clearRect(0, 0, PW, PH);
+    ctx2d.save();
+    ctx2d.translate(PW / 2, PH / 2);
+    ctx2d.scale(scale, scale);
+    ctx2d.translate(-PW / 2, -PH / 2);
+
+    // Grass
+    const grd = ctx2d.createLinearGradient(0, 0, PW, PH);
+    grd.addColorStop(0, '#1a5e2a');
+    grd.addColorStop(0.5, '#2a7a3a');
+    grd.addColorStop(1, '#1a5e2a');
+    ctx2d.fillStyle = grd;
+    ctx2d.roundRect(0, 0, PW, PH, 20);
+    ctx2d.fill();
+
+    // Stripe pattern
+    for (let i = 0; i < 8; i++) {
+      ctx2d.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.03)';
+      ctx2d.fillRect(i * (PW / 8), 0, PW / 8, PH);
+    }
+
+    ctx2d.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx2d.lineWidth = 2;
+
+    const pad = 30;
+    // Outer boundary
+    ctx2d.strokeRect(pad, pad, PW - pad * 2, PH - pad * 2);
+
+    // Halfway line
+    ctx2d.beginPath();
+    ctx2d.moveTo(PW / 2, pad);
+    ctx2d.lineTo(PW / 2, PH - pad);
+    ctx2d.stroke();
+
+    // Center circle
+    ctx2d.beginPath();
+    ctx2d.arc(PW / 2, PH / 2, 60, 0, Math.PI * 2);
+    ctx2d.stroke();
+
+    // Center dot
+    ctx2d.fillStyle = '#fff';
+    ctx2d.beginPath();
+    ctx2d.arc(PW / 2, PH / 2, 4, 0, Math.PI * 2);
+    ctx2d.fill();
+
+    // Goals
+    const gw = 60, gd = 18;
+    // Left
+    ctx2d.strokeRect(pad - gd, PH / 2 - gw, gd, gw * 2);
+    // Right
+    ctx2d.strokeRect(PW - pad, PH / 2 - gw, gd, gw * 2);
+
+    // Penalty boxes
+    const pboxW = 100, pboxH = 160;
+    ctx2d.strokeRect(pad, PH / 2 - pboxH / 2, pboxW, pboxH);
+    ctx2d.strokeRect(PW - pad - pboxW, PH / 2 - pboxH / 2, pboxW, pboxH);
+
+    // Penalty spots
+    ctx2d.fillStyle = '#fff';
+    ctx2d.beginPath();
+    ctx2d.arc(pad + 70, PH / 2, 4, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.beginPath();
+    ctx2d.arc(PW - pad - 70, PH / 2, 4, 0, Math.PI * 2);
+    ctx2d.fill();
+
+    ctx2d.restore();
+  }
+
+  // Animated player dots
+  const players = [
+    { x: PW / 2, y: PH / 2 - 40, color: '#e74c3c', path: [], t: 0 },
+    { x: PW / 2, y: PH / 2 + 40, color: '#3498db', path: [], t: 0.5 },
+  ];
+
+  function makePath(cx, cy, r, n = 60) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      pts.push({ x: cx + Math.cos(a) * r + Math.sin(a * 2) * 25, y: cy + Math.sin(a) * r });
+    }
+    return pts;
+  }
+
+  players[0].path = makePath(PW * 0.35, PH / 2, 60);
+  players[1].path = makePath(PW * 0.65, PH / 2, 50);
+
+  let pitchScale = 0.3;
+  let pitchAnimFrame;
+
+  function renderPitch() {
+    drawPitch(pitchScale);
+
+    // Draw players
+    for (const pl of players) {
+      const idx = Math.floor(pl.t * pl.path.length) % pl.path.length;
+      const p = pl.path[idx];
+      pl.t += 0.004;
+      if (pl.t >= 1) pl.t -= 1;
+
+      // Shadow
+      ctx2d.save();
+      ctx2d.globalAlpha = 0.3 * pitchScale;
+      ctx2d.fillStyle = '#000';
+      ctx2d.beginPath();
+      ctx2d.ellipse(p.x, p.y + 8, 10, 4, 0, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.restore();
+
+      // Dot
+      ctx2d.save();
+      ctx2d.fillStyle = pl.color;
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y, 8, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.fillStyle = '#fff';
+      ctx2d.beginPath();
+      ctx2d.arc(p.x - 2, p.y - 2, 3, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.restore();
+    }
+
+    pitchAnimFrame = requestAnimationFrame(renderPitch);
+  }
+  renderPitch();
+
+  // ScrollTrigger camera zoom
+  ScrollTrigger.create({
+    trigger: '#stadium-section',
+    start: 'top 80%',
+    end: 'center center',
+    scrub: 1,
+    onUpdate(self) {
+      pitchScale = 0.3 + self.progress * 0.7;
+    }
+  });
+
+  /* ════════════════════════════════════════
+     SECTION ENTRANCE ANIMATIONS
+  ════════════════════════════════════════ */
+  // Countdown
+  gsap.from('#countdown-card', {
+    y: 50, opacity: 0, duration: 1, ease: 'power3.out',
+    scrollTrigger: { trigger: '#countdown-section', start: 'top 80%' }
+  });
+
+  // Marquee
+  gsap.from('#marquee-section', {
+    opacity: 0, duration: 0.8, ease: 'power2.out',
+    scrollTrigger: { trigger: '#marquee-section', start: 'top 90%' }
+  });
+
+  // Stadium section title
+  gsap.from('#stadium-section h2', {
+    y: 30, opacity: 0, duration: 0.9, ease: 'power3.out',
+    scrollTrigger: { trigger: '#stadium-section', start: 'top 80%' }
+  });
+
+  /* ════════════════════════════════════════
+     WINDOW RESIZE
+  ════════════════════════════════════════ */
+  window.addEventListener('resize', () => {
+    drawStars();
+    buildStadium();
+    animateBall();
+  });
+
+  /* ════════════════════════════════════════
+     PixiJS BACKGROUND PARALLAX via ScrollTrigger
+  ════════════════════════════════════════ */
+  ScrollTrigger.create({
+    trigger: '#ui-overlay',
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: 1,
+    onUpdate(self) {
+      heroContainer.y = self.progress * H() * 0.3;
+      confettiContainer.alpha = Math.max(0, 1 - self.progress * 2);
+      ballGfx.alpha = Math.max(0, 1 - self.progress * 3);
+    }
+  });
+
+  console.log(`✅ FIFA WC 2026 — Renderer: ${rendererType} | PixiJS v${PIXI.VERSION} | GSAP ready`);
+
+})();
+</script>
+</body>
+</html>
